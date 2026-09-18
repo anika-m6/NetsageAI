@@ -1,0 +1,174 @@
+case_id,symptom,topology_note,show_output,expected_fault,osi_layer,concept_tag,severity
+C001,PC in VLAN 30 gets an IP but cannot reach the file server in VLAN 30 on another switch.,PC1 (VLAN30) - SW1 - trunk - SW2 - Server1 (VLAN30),"SW1# show vlan brief
+VLAN Name       Status    Ports
+30   Sales      active    Fa0/2
+
+SW1# show interfaces trunk
+Port   Mode  Encapsulation  Status       Native vlan
+Fa0/1  on    802.1q         trunking     1
+Fa0/1 allowed vlans: 1,10,20
+",VLAN 30 not permitted on the trunk allowed-vlan list,Layer 2,VLAN/trunking,High
+C002,New PC plugged into access port cannot get an IP address via DHCP.,PC2 - SW1 Fa0/5 (should be VLAN 20) - Router (DHCP),"SW1# show interfaces fa0/5 switchport
+Administrative Mode: static access
+Operational Mode: static access
+Access Mode VLAN: 1 (default)
+",Port assigned to default VLAN 1 instead of VLAN 20,Layer 2,VLAN/access port,Medium
+C003,Two switches on the same trunk show different native VLANs and CDP reports a mismatch warning.,SW1 Fa0/1 (native VLAN 1) - SW2 Fa0/1 (native VLAN 99),"SW1# show interfaces trunk
+Port  Native vlan
+Fa0/1 1
+
+SW2# show interfaces trunk
+Port  Native vlan
+Fa0/1 99
+",Native VLAN mismatch across trunk link,Layer 2,VLAN/native mismatch,Medium
+C004,"Printer on VLAN 40 is unreachable from every other VLAN, even the router.","Printer - SW1 (VLAN40, no SVI configured on router)","R1# show ip interface brief
+Interface        IP-Address   Status   Protocol
+GigabitEthernet0/0.10 192.168.10.1  up  up
+GigabitEthernet0/0.20 192.168.20.1  up  up
+! no subinterface for VLAN 40
+",Missing router subinterface (SVI) for VLAN 40 — no gateway exists,Layer 3,VLAN/inter-VLAN routing,High
+C005,PC can ping its own gateway but not any device in a different VLAN.,PC3 (VLAN10) - SW1 - Router-on-a-stick,"R1# show run | section subinterface
+interface GigabitEthernet0/0.10
+ encapsulation dot1Q 10
+ ip address 192.168.10.1 255.255.255.0
+interface GigabitEthernet0/0.20
+ encapsulation dot1Q 21
+ ip address 192.168.20.1 255.255.255.0
+",Subinterface encapsulation VLAN ID (21) does not match actual VLAN 20,Layer 2/3,VLAN/subinterface mismatch,High
+C006,PC has an IP address but cannot reach anything outside its own subnet.,"PC4 192.168.1.50/24, gateway set to 192.168.1.10","PC4> ipconfig
+IPv4 Address: 192.168.1.50
+Subnet Mask: 255.255.255.0
+Default Gateway: 192.168.1.10
+
+R1# show ip interface brief
+GigabitEthernet0/0  192.168.1.1  up  up
+",Gateway on PC (192.168.1.10) does not match router interface IP (192.168.1.1),Layer 3,gateway mismatch,High
+C007,"PC gets gateway ping timeouts intermittently, other PCs on the same subnet are fine.",PC5 192.168.2.55/24 gw 192.168.2.1,"R1# show ip interface brief
+GigabitEthernet0/1  192.168.2.1  up  up
+
+R1# show interfaces gigabitEthernet0/1
+GigabitEthernet0/1 is up, line protocol is up (looped) 
+",Interface loopback / duplex mismatch causing intermittent Layer 1 issues,Layer 1,gateway/physical layer,Medium
+C008,All PCs on VLAN 50 lost their gateway after a router reload.,VLAN50 subinterface on R1,"R1# show ip interface brief
+GigabitEthernet0/0.50  unassigned  administratively down  down
+",Subinterface administratively down after reload — no 'no shutdown' saved,Layer 1,interface down,High
+C009,"New PC on VLAN 60 was manually configured and cannot reach the internet, but pings its gateway fine.","PC6 192.168.6.20/24 gw 192.168.6.1, DNS 8.8.8.8","PC6> tracert 8.8.8.8
+1  192.168.6.1  2ms
+2  *  *  *  Request timed out
+
+R1# show ip route
+Gateway of last resort is not set
+",Missing default route on R1 (no default route to ISP),Layer 3,missing route,High
+C010,PCs on VLAN 20 get APIPA addresses (169.254.x.x) instead of a DHCP lease.,R1 acts as DHCP server for VLAN 20,"R1# show ip dhcp pool
+Pool VLAN20
+ Utilization mark high 100 %
+ Total addresses      : 0
+! no network statement configured
+",DHCP pool missing 'network' statement — no addresses defined,Layer 3/7,DHCP,High
+C011,PCs across a router-on-a-stick VLAN cannot get DHCP leases from the central DHCP server.,"PC on VLAN30, DHCP server on VLAN1 (server subnet)","R1# show run | section dhcp
+interface GigabitEthernet0/0.30
+! no ip helper-address configured
+",Missing 'ip helper-address' to relay DHCP broadcasts to remote DHCP server,Layer 3,DHCP relay,High
+C012,Two PCs on the same VLAN suddenly have the same IP address and one keeps dropping off the network.,"VLAN 10, DHCP pool 192.168.10.10-192.168.10.20, one PC statically set","PC7> ipconfig
+IPv4 Address: 192.168.10.15
+
+PC8> ipconfig
+IPv4 Address: 192.168.10.15
+
+R1# show arp
+Internet  192.168.10.15  0011.2233.4455
+Internet  192.168.10.15  00aa.bbcc.ddee
+",Duplicate static IP assigned inside the active DHCP pool range,Layer 3,duplicate IP,High
+C013,DHCP works for most of VLAN 10 but a handful of hosts near the end of the day fail to renew.,"DHCP pool 192.168.10.10-192.168.10.30 (21 addresses), 25 devices on VLAN","R1# show ip dhcp pool
+Pool VLAN10
+ Total addresses      : 21
+ Leased addresses     : 21
+",DHCP pool exhausted — too few addresses for number of hosts,Layer 7,DHCP scope exhaustion,Medium
+C014,PC can ping the file server by IP but 'ping fileserver.local' fails.,"PC9 192.168.1.60/24, DNS server 192.168.1.5","PC9> ipconfig /all
+DNS Servers: 0.0.0.0
+",DNS server address not configured on the PC (0.0.0.0),Layer 7,DNS,Medium
+C015,Whole office can reach internal servers by name but cannot resolve any internet domain names.,"Internal DNS server 192.168.1.5, forwards to ISP DNS","DNS1# show running-config | section forwarder
+ip name-server
+! forwarder list is empty
+",Internal DNS server missing upstream forwarder for external lookups,Layer 7,DNS forwarding,Medium
+C016,Users report 'server not found' errors only for one specific internal application.,App server renamed from app1 to app-prod last week,"DNS1# show hosts
+app1.local     192.168.1.50  (static)
+! no entry for app-prod.local
+",Stale/missing DNS A record after server rename,Layer 7,DNS record,Low
+C017,PCs on VLAN 10 can reach VLAN 20 but not the remote branch subnet 172.16.0.0/24.,"R1 (HQ) - WAN link - R2 (Branch, 172.16.0.0/24)","R1# show ip route
+C  192.168.10.0/24 is directly connected
+C  192.168.20.0/24 is directly connected
+! no route to 172.16.0.0/24
+",Missing static/dynamic route to branch subnet 172.16.0.0/24,Layer 3,missing route,High
+C018,OSPF neighbors between R1 and R2 never form (stuck in EXSTART).,"R1 Gi0/0 MTU 1500, R2 Gi0/0 MTU 1400","R1# show ip ospf neighbor
+Neighbor ID   State
+10.0.0.2      EXSTART/ -
+",MTU mismatch between OSPF neighbors preventing DBD exchange,Layer 3,OSPF/MTU mismatch,Medium
+C019,"Static route to branch office was added, but traffic still fails after a link flap.",R1 static route via next-hop that goes down periodically,"R1# show run | include ip route
+ip route 172.16.0.0 255.255.255.0 10.0.0.2
+! no floating/backup route configured
+",No backup route or dynamic routing configured — single point of failure,Layer 3,routing redundancy,Medium
+C020,R2 can ping R1's interface but not any subnet behind R1.,R2 has route to R1's directly connected interface only,"R2# show ip route
+S  10.0.0.0/30 is directly connected
+! no route to 192.168.10.0/24 or 192.168.20.0/24
+",Missing static routes for R1's internal subnets on R2,Layer 3,missing route,High
+C021,Route to remote subnet shows in the routing table but packets are silently dropped.,R1 has a route pointing to a next-hop IP that has no ARP entry,"R1# show ip route
+S  172.16.0.0/24 [1/0] via 10.0.0.2
+
+R1# show arp
+! no ARP entry for 10.0.0.2
+",Next-hop unreachable at Layer 2 — ARP resolution failing,Layer 2/3,routing/ARP,Medium
+C022,"PC in VLAN 10 gets an IP, gateway ping works, but cannot reach the server in VLAN 30.",R1 has an ACL applied inbound on Gi0/0.10,"R1# show access-lists
+Extended IP access list BLOCK_10
+ 10 deny ip 192.168.10.0 0.0.0.255 192.168.30.0 0.0.0.255
+ 20 permit ip any any
+
+R1# show run | section Gi0/0.10
+ ip access-group BLOCK_10 in
+",ACL explicitly denies traffic from VLAN 10 to VLAN 30,Layer 3/4,ACL,High
+C023,Web server is unreachable on HTTPS from outside but SSH management still works.,R1 has an ACL on the WAN interface,"R1# show access-lists
+Extended IP access list WAN_IN
+ 10 permit tcp any host 203.0.113.10 eq 22
+ 20 permit tcp any host 203.0.113.10 eq 80
+! no permit for eq 443
+",ACL missing permit rule for HTTPS (TCP 443),Layer 4,ACL,Medium
+C024,"After adding a new ACL rule, ALL traffic through the router interface stopped.",R1 Gi0/1 has a new access-list applied,"R1# show access-lists
+Extended IP access list NEW_RULE
+ 10 deny ip host 192.168.5.9 any
+! implicit deny any any at the end
+",Missing explicit permit statement — implicit deny-all blocks everything,Layer 3,ACL/implicit deny,High
+C025,Guest Wi-Fi devices can reach the internal file server even though they should be isolated.,"Guest VLAN 99, internal server VLAN 10, ACL supposed to block guest-to-internal","R1# show run | section Gi0/0.99
+! no ip access-group applied to Gi0/0.99
+",Guest isolation ACL was written but never applied to the VLAN 99 interface,Layer 3,ACL not applied,High
+C026,Internal PCs can ping each other but nothing can reach the internet.,"R1 border router, PAT configured on WAN interface","R1# show ip nat translations
+! translation table empty
+
+R1# show run | section nat
+ip nat inside source list 1 interface GigabitEthernet0/0 overload
+interface GigabitEthernet0/1
+! missing 'ip nat inside'/'ip nat outside' interface tags
+",NAT inside/outside interfaces not marked — NAT never triggers,Layer 3,NAT,High
+C027,Port forward for the web server (203.0.113.10:80) does not work from outside.,Static NAT/PAT rule mapping public port 80 to internal server,"R1# show run | section nat
+ip nat inside source static tcp 192.168.1.100 8080 203.0.113.10 80
+! internal server actually listens on port 80, not 8080
+",NAT rule maps to the wrong internal port (8080 instead of 80),Layer 4,NAT/port forwarding,Medium
+C028,"Some internal PCs can reach the internet, others on the same VLAN cannot.",NAT ACL 1 permits only part of the subnet,"R1# show access-lists 1
+Standard IP access list 1
+ 10 permit 192.168.10.0 0.0.0.127
+! subnet is actually /24 (192.168.10.0-192.168.10.255)
+",NAT source ACL wildcard mask too narrow — only covers half the subnet,Layer 3,NAT/ACL wildcard mask,Medium
+C029,Laptop shows full Wi-Fi signal but cannot get an IP address from the wireless VLAN.,"AP mapped to VLAN 25, trunk port to switch missing that VLAN","SW1# show interfaces trunk
+Fa0/8 allowed vlans: 1,10,20,30
+! VLAN 25 (wireless) missing from allowed list
+",Wireless VLAN 25 not permitted on the AP's trunk port,Layer 2,wireless/VLAN,High
+C030,"Guest Wi-Fi users can see and connect to internal shared printers, which should be blocked.","Guest SSID mapped to VLAN 99, isolation ACL exists but not applied on the AP-facing interface","R1# show run | section Gi0/0.99
+ encapsulation dot1Q 99
+ ip address 192.168.99.1 255.255.255.0
+! no ip access-group (isolation ACL) applied here
+",Guest isolation ACL not applied to the wireless VLAN interface,Layer 3,wireless/security isolation,High
+C031,Wireless clients connect and get an IP but performance is extremely slow and drops every ~2 minutes.,Two APs with overlapping coverage set to the same channel,"AP1# show controllers dot11radio 0 | include Channel
+Channel: 6
+
+AP2# show controllers dot11radio 0 | include Channel
+Channel: 6
+",Co-channel interference — overlapping APs on the same Wi-Fi channel,Layer 1,wireless/channel overlap,Low

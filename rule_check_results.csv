@@ -1,0 +1,32 @@
+case_id,check_name,finding,matches_expected_fault
+C001,vlan_missing_from_trunk,"VLAN 30 referenced in the case but missing from trunk allowed list ['1', '10', '20']",VLAN 30 not permitted on the trunk allowed-vlan list
+C002,none,No deterministic rule matched (needs AI/human diagnosis),Port assigned to default VLAN 1 instead of VLAN 20
+C003,none,No deterministic rule matched (needs AI/human diagnosis),Native VLAN mismatch across trunk link
+C004,none,No deterministic rule matched (needs AI/human diagnosis),Missing router subinterface (SVI) for VLAN 40 — no gateway exists
+C005,none,No deterministic rule matched (needs AI/human diagnosis),Subinterface encapsulation VLAN ID (21) does not match actual VLAN 20
+C006,gateway_mismatch,PC gateway 192.168.1.10 does not match any active router interface IP ['192.168.1.1'],Gateway on PC (192.168.1.10) does not match router interface IP (192.168.1.1)
+C007,none,No deterministic rule matched (needs AI/human diagnosis),Interface loopback / duplex mismatch causing intermittent Layer 1 issues
+C008,interface_down,Interface is administratively down (needs 'no shutdown'),Subinterface administratively down after reload — no 'no shutdown' saved
+C009,missing_route,No default route configured (gateway of last resort not set),Missing default route on R1 (no default route to ISP)
+C010,dhcp_pool_issue,DHCP pool has no 'network' statement — no addresses to lease,DHCP pool missing 'network' statement — no addresses defined
+C011,none,No deterministic rule matched (needs AI/human diagnosis),Missing 'ip helper-address' to relay DHCP broadcasts to remote DHCP server
+C012,duplicate_ip,Duplicate IP address detected: 192.168.10.15,Duplicate static IP assigned inside the active DHCP pool range
+C013,dhcp_pool_issue,DHCP pool exhausted (leased addresses == total addresses),DHCP pool exhausted — too few addresses for number of hosts
+C014,none,No deterministic rule matched (needs AI/human diagnosis),DNS server address not configured on the PC (0.0.0.0)
+C015,none,No deterministic rule matched (needs AI/human diagnosis),Internal DNS server missing upstream forwarder for external lookups
+C016,none,No deterministic rule matched (needs AI/human diagnosis),Stale/missing DNS A record after server rename
+C017,missing_route,Routing table has no entry for 172.16.0.0/24,Missing static/dynamic route to branch subnet 172.16.0.0/24
+C018,none,No deterministic rule matched (needs AI/human diagnosis),MTU mismatch between OSPF neighbors preventing DBD exchange
+C019,none,No deterministic rule matched (needs AI/human diagnosis),No backup route or dynamic routing configured — single point of failure
+C020,missing_route,Routing table has no entry for 192.168.10.0/24,Missing static routes for R1's internal subnets on R2
+C021,duplicate_ip,Duplicate IP address detected: 10.0.0.2,Next-hop unreachable at Layer 2 — ARP resolution failing
+C022,none,No deterministic rule matched (needs AI/human diagnosis),ACL explicitly denies traffic from VLAN 10 to VLAN 30
+C023,none,No deterministic rule matched (needs AI/human diagnosis),ACL missing permit rule for HTTPS (TCP 443)
+C024,acl_issue,ACL has no permit statements — implicit deny-all blocks everything,Missing explicit permit statement — implicit deny-all blocks everything
+C025,acl_issue,ACL exists but is not applied to an interface,Guest isolation ACL was written but never applied to the VLAN 99 interface
+C026,nat_issue,NAT inside/outside interfaces not tagged — translation never triggers,NAT inside/outside interfaces not marked — NAT never triggers
+C027,none,No deterministic rule matched (needs AI/human diagnosis),NAT rule maps to the wrong internal port (8080 instead of 80)
+C028,none,No deterministic rule matched (needs AI/human diagnosis),NAT source ACL wildcard mask too narrow — only covers half the subnet
+C029,vlan_missing_from_trunk,"VLAN 25 referenced in the case but missing from trunk allowed list ['1', '10', '20', '30']",Wireless VLAN 25 not permitted on the AP's trunk port
+C030,acl_issue,ACL exists but is not applied to an interface,Guest isolation ACL not applied to the wireless VLAN interface
+C031,none,No deterministic rule matched (needs AI/human diagnosis),Co-channel interference — overlapping APs on the same Wi-Fi channel

@@ -1,0 +1,42 @@
+metric,value
+total_cases,31
+total_reviewed,31
+ai_accepted,26
+ai_edited,5
+ai_rejected,0
+ai_agreement_rate_percent,83.9
+
+issue_type,count
+missing route,3
+ACL,2
+VLAN/trunking,1
+VLAN/access port,1
+VLAN/native mismatch,1
+VLAN/inter-VLAN routing,1
+VLAN/subinterface mismatch,1
+gateway mismatch,1
+gateway/physical layer,1
+interface down,1
+DHCP,1
+DHCP relay,1
+duplicate IP,1
+DHCP scope exhaustion,1
+DNS,1
+DNS forwarding,1
+DNS record,1
+OSPF/MTU mismatch,1
+routing redundancy,1
+routing/ARP,1
+ACL/implicit deny,1
+ACL not applied,1
+NAT,1
+NAT/port forwarding,1
+NAT/ACL wildcard mask,1
+wireless/VLAN,1
+wireless/security isolation,1
+wireless/channel overlap,1
+
+severity,count
+High,17
+Medium,12
+Low,2
